@@ -1,2 +1,2 @@
-# html-games-showcase
-My awesome HTML5 games portfolio
+# html-game-showcase
+HTML5 game
