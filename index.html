@@ -76,8 +76,7 @@
     <div style="margin-top:10px; font-size:18px; text-align:center;">
         WASD = Move / Jump (hold to run)<br>
         ←↑→↓ = Shoot &nbsp;&nbsp; HOLD S = Drop through platforms<br>
-        <strong>HOLD SPACE = Stay on Zipline • Release SPACE = Hop off</strong><br>
-        A/D = Climb while on zipline
+        <strong>HOLD SPACE = Ride Zipline • Release SPACE = Hop off • A/D = Climb</strong>
     </div>
     <button onclick="startGame()">NEW RUN — LET'S GOOOO</button>
 
@@ -117,8 +116,8 @@
         function spawnWall(x, y) { walls.push({ x: x, y: y - 100, w: 24, h: 260 + Math.random() * 160 }); }
 
         function spawnZipline(x, y) {
-            const length = 200 + Math.random() * 140;
-            ziplines.push({ x1: x, y1: y, x2: x + length, y2: y - 40 + Math.random() * 80 });
+            const length = 220 + Math.random() * 160;
+            ziplines.push({ x1: x, y1: y, x2: x + length, y2: y - 35 + Math.random() * 70 });
         }
 
         function spawnEnemy(x, y) {
@@ -209,25 +208,11 @@
             if (keys['a'] || keys['A']) player.vx -= player.speed;
             if (keys['d'] || keys['D']) player.vx += player.speed;
 
-            // === ZIPLINE ===
-            if (holdingSpace && !onZipline) {
-                // Try to attach
-                for (let z of ziplines) {
-                    if (Math.hypot(player.x - z.x1, player.y - z.y1) < 65 || 
-                        Math.hypot(player.x - z.x2, player.y - z.y2) < 65) {
-                        onZipline = z;
-                        break;
-                    }
-                }
-            }
-
             if (onZipline) {
                 if (!holdingSpace) {
-                    // Release Space = hop off
                     onZipline = null;
-                    player.vy = -13;
+                    player.vy = -13.5;
                 } else {
-                    // Stay attached
                     const closest = getClosestPointOnZipline(onZipline, player.x, player.y);
                     player.x = closest.x;
                     player.y = closest.y;
@@ -239,8 +224,8 @@
                     const uy = dy / len;
 
                     let climb = 0;
-                    if (keys['a'] || keys['A']) climb = -6.2;
-                    if (keys['d'] || keys['D']) climb = 6.2;
+                    if (keys['a'] || keys['A']) climb = -6.5;
+                    if (keys['d'] || keys['D']) climb = 6.5;
 
                     player.x += ux * climb;
                     player.y += uy * climb;
@@ -251,6 +236,18 @@
                 player.vy += holdingDrop ? 1.4 : 0.85;
                 player.x += player.vx;
                 player.y += player.vy;
+
+                if (holdingSpace) {
+                    for (let z of ziplines) {
+                        const closest = getClosestPointOnZipline(z, player.x, player.y);
+                        if (Math.hypot(player.x - closest.x, player.y - closest.y) < 55) {
+                            onZipline = z;
+                            player.x = closest.x;
+                            player.y = closest.y;
+                            break;
+                        }
+                    }
+                }
             }
 
             if (player.x > maxProgressX) maxProgressX = player.x;
@@ -286,20 +283,17 @@
 
             if (player.y > camera.y + canvas.height + 200 && !easyMode) health = 0;
 
-            // Shooting
             if (keys['ArrowLeft']) spawnBullet('left');
             if (keys['ArrowRight']) spawnBullet('right');
             if (keys['ArrowUp']) spawnBullet('up');
             if (keys['ArrowDown']) spawnBullet('down');
 
-            // Update bullets
             for (let i = bullets.length - 1; i >= 0; i--) {
                 const b = bullets[i];
                 b.x += b.vx; b.y += b.vy; b.life--;
                 if (b.life <= 0) bullets.splice(i, 1);
             }
 
-            // Enemies
             for (let e of enemies) {
                 if (!e.alive) continue;
                 e.x += e.vx; e.y += 0.6;
